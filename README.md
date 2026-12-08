@@ -116,7 +116,7 @@ Two different failure modes:
 - **No temporal leakage in features.** Historical customer and card features use only transactions before the current one (window frames ending at `1 preceding`); same-minute transactions are excluded from 24-hour aggregates.
 - **Unlabeled transactions** (33%) are used to build transaction history but excluded from training and evaluation; missing labels are never treated as legitimate.
 - **Preprocessing fitted on training data only** (one-hot encoder, median imputation), separately in every cross-validation fold.
-- **Reproducibility.** Data loaders use deterministic sampling and ordering, the feature set is defined explicitly in code, and all notebooks run top-to-bottom; re-running the temporal validation notebook reproduces identical results.
+- **Reproducibility.** Data loaders use deterministic sampling and ordering, the feature set is defined explicitly in code, and notebooks run top-to-bottom, so re-running them against the same database reproduces the results. Sampling is based on a surrogate key assigned at load time, so rebuilding the database can produce a slightly different training sample.
 - **Sample size caveat.** With 1,629 fraud cases in 2018, a difference of 0.01 in recall corresponds to about 16 transactions; 2017 contains only 172 fraud cases.
 
 ## Repository Structure
