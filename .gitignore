@@ -12,6 +12,7 @@ data/processed/*
 # Environment
 .env
 .venv/
+.idea/
 
 # macOS
 .DS_Store
