@@ -40,3 +40,38 @@ from analytics.fact_transactions
 where is_fraud is true
 	and use_chip = 'Chip Transaction'
 	and transaction_timestamp < '2018-01-01';
+
+
+
+-- =============================================================================
+-- 3. Department Stores Fraud by Channel
+-- =============================================================================
+
+select
+	f.use_chip,
+	count(*) filter (where f.transaction_timestamp < '2017-01-01') as frauds_before_2017,
+	count(*) filter (where f.transaction_timestamp >= '2017-01-01') as frauds_2017
+from analytics.fact_transactions f
+join analytics.dim_mcc m
+	on f.mcc_key = m.mcc_key
+where f.is_fraud is true
+	and m.mcc = 5311
+	and f.transaction_timestamp < '2018-01-01'
+group by f.use_chip
+order by f.use_chip;
+
+
+-- =============================================================================
+-- 4. Fraud by Year and Channel
+-- =============================================================================
+
+select
+	extract(year from transaction_timestamp)::int as year,
+	count(*) filter (where use_chip = 'Online Transaction') as online_frauds,
+	count(*) filter (where use_chip = 'Chip Transaction') as chip_frauds,
+	count(*) filter (where use_chip = 'Swipe Transaction') as swipe_frauds
+from analytics.fact_transactions
+where is_fraud is true
+	and transaction_timestamp < '2018-01-01'
+group by extract(year from transaction_timestamp)
+order by year;
