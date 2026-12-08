@@ -7,8 +7,8 @@ End-to-end analytics and machine learning project on **13.3 million card transac
 - Data pipeline: Python validation → Parquet → PostgreSQL staging → star-schema analytics layer (~22.2M records).
 - SQL analytics: KPIs, merchant analysis, Customer 360, RFM segmentation and cohort retention.
 - Fraud detection on a highly imbalanced target (**0.15% fraud**) with leakage-safe historical features computed in SQL and a strict time-based split.
-- Manual experiments on the 2018 validation set: **Gradient Boosting** (`max_depth=15`) caught **23% of fraud** while flagging only **0.43% of transactions** - over **50× the precision of random flagging**.
-- Expanding-window temporal cross-validation (2013-2017) exposed **concept drift**: the arrival of chip transactions in 2015 and a change in fraud patterns in 2017. Under time-aware validation, shallower trees (`max_depth=6`) generalized better than the deep trees favored on 2018.
+- Expanding-window temporal cross-validation (2013-2017) exposed **concept drift** with two different failure modes: in 2015, a new transaction channel caused a flood of false positives at the default threshold (F1 0.06) although ranking quality held (average precision 0.34); in 2017, fraud patterns changed and the ranking itself failed (average precision 0.0007).
+- Tree depth of the **Gradient Boosting** model was selected on the temporal folds: `max_depth=4` gave the highest mean average precision (0.340), while the deeper trees favored by single-year experiments did not generalize better.
 
 ## Tech Stack
 
@@ -87,22 +87,28 @@ Selected findings:
 
 Expanding-window cross-validation within the development period: each fold trains on all previous years and validates on the next one (2010-2012 → 2013, …, 2010-2016 → 2017). Training folds use the undersampled data, while **each validation fold contains all labeled transactions of its year**, so it is evaluated at the natural fraud rate. On the undersampled data the fraud share of a validation year would be heavily inflated (e.g. 5.35% instead of 0.24% in 2015), overstating precision and F1.
 
-Gradient Boosting (`max_depth=6`) per validation year:
+Gradient Boosting (`max_depth=6` diagnostic baseline) per validation year:
 
-| Year | Fraud rate | Precision | Recall | F1 | False positives |
-|---|---|---|---|---|---|
-| 2013 | 0.15% | 0.433 | 0.649 | 0.519 | 1,138 |
-| 2014 | 0.07% | 0.247 | 0.761 | 0.373 | 1,536 |
-| 2015 | 0.24% | 0.030 | 0.734 | 0.059 | 51,090 |
-| 2016 | 0.26% | 0.532 | 0.757 | 0.625 | 1,632 |
-| 2017 | 0.02% | 0.002 | 0.029 | 0.005 | 2,011 |
+| Year | Fraud rate | Precision | Recall | F1 | False positives | Average precision |
+|---|---|---|---|---|---|---|
+| 2013 | 0.15% | 0.433 | 0.649 | 0.519 | 1,138 | 0.356 |
+| 2014 | 0.07% | 0.247 | 0.761 | 0.373 | 1,536 | 0.289 |
+| 2015 | 0.24% | 0.030 | 0.734 | 0.059 | 51,090 | 0.340 |
+| 2016 | 0.26% | 0.532 | 0.757 | 0.625 | 1,632 | 0.533 |
+| 2017 | 0.02% | 0.002 | 0.029 | 0.005 | 2,011 | 0.0007 |
 
 Two different failure modes:
 
-- **2015 - new transaction channel (false positives).** Chip transactions were absent until 2014 and made up 71% of legitimate transactions in 2015. The model flagged 5.66% of all transactions (actual fraud rate 0.24%); 98% of the false positives were chip transactions. Performance recovered in 2016, once 2015 was part of the training data.
-- **2017 - new fraud patterns (false negatives).** Online fraud, which made up 75-95% of all fraud in every year from 2010 to 2016, disappeared. As a result, 99% of 2017 fraud used chip transactions, although chip fraud itself did not increase (191, 190 and 170 cases in 2015-2017). It did change: amounts resembled legitimate chip transactions (median 28.44 vs 76.17 for historical chip fraud), and Department Stores (MCC 5311), with no chip fraud before 2017, accounted for 19% of it. Their earlier fraud was almost entirely online (1,534 of 1,553 cases), and the model detected none of their 34 frauds in 2017. Most missed frauds occurred at merchants already present in the training data, so the failure is not explained by unseen merchants. Only 5 of 172 frauds were detected.
+- **2015 - new transaction channel (false positives).** Chip transactions were absent until 2014 and made up 71% of legitimate transactions in 2015. The model flagged 5.66% of all transactions (actual fraud rate 0.24%); 98% of the false positives were chip transactions. Average precision nevertheless held up (0.340, vs 0.356 in 2013), so the damage came mainly from the fixed 0.5 threshold. Performance recovered in 2016, once 2015 was part of the training data.
+- **2017 - new fraud patterns (false negatives).** Online fraud, which made up 75-95% of all fraud in every year from 2010 to 2016, disappeared. As a result, 99% of 2017 fraud used chip transactions, although chip fraud itself did not increase (191, 190 and 170 cases in 2015-2017). It did change: amounts resembled legitimate chip transactions (median 28.44 vs 76.17 for historical chip fraud), and Department Stores (MCC 5311), with no chip fraud before 2017, accounted for 19% of it. Their earlier fraud was almost entirely online (1,534 of 1,553 cases), and the model detected none of their 34 frauds in 2017. Most missed frauds occurred at merchants already present in the training data, so the failure is not explained by unseen merchants. Only 5 of 172 frauds were detected, and average precision was just 0.0007 (about 4× the fraud rate), so changing the threshold cannot fix this.
 
-**Time-aware validation changed model selection.** `max_depth=6` achieved the best mean F1 (0.316, vs 0.258 for both `max_depth=2` and `10`) and beat `max_depth=10` in 4 of 5 years, while the manual experiments on 2018 favored deeper trees. Mean F1 is reported together with per-year results, since it is dominated by the drift years.
+**Tree depth selection.** Depths were compared on mean average precision across the five folds:
+
+| `max_depth` | 2 | 3 | 4 | 6 | 8 |
+|---|---|---|---|---|---|
+| Mean average precision | 0.199 | 0.301 | **0.340** | 0.304 | 0.254 |
+
+`max_depth=4` was selected. Deeper trees did not generalize better over time, although they looked best in the manual experiments on 2018. Differences between depths 3-6 are small relative to the variation between years, and no depth recovered 2017.
 
 ## Methodology Notes
 
@@ -184,14 +190,13 @@ sql/scripts/05_fraud_ml_features.sql
 ## Limitations
 
 - The dataset is synthetic, and yearly fraud prevalence varies strongly (from 0.02% in 2017 to 0.26% in 2016 within the cross-validation years), which makes per-year metrics noisy.
-- All reported metrics use the default 0.5 decision threshold. Models are trained on undersampled data, so their predicted probabilities are not calibrated to the natural fraud rate; threshold-independent evaluation is not yet included.
+- Precision, recall and F1 are reported at the default 0.5 decision threshold. Models are trained on undersampled data, so their predicted probabilities are not calibrated to the natural fraud rate, and a decision threshold has not been selected yet.
 - Most customers are already active at the start of the data, so the first observed transaction is not a true acquisition date - retention and RFM results are descriptive only.
 - Absolute fraud detection performance remains modest, and the 2018 validation set was used for several manual model comparisons.
 
 ## Next Steps
 
-- Threshold-independent evaluation (average precision) on the temporal folds, to separate ranking failures from threshold effects in 2015 and 2017.
-- Systematic hyperparameter tuning on the temporal folds.
-- Final model selection based on temporal cross-validation, followed by a single evaluation on 2018 and the untouched 2019 period.
-- Decision threshold selection for the final model.
+- Tuning of `learning_rate` and `n_estimators` at `max_depth=4` on the temporal folds.
+- A decision threshold rule, fixed before looking at the test period.
+- Evaluation of the final model on 2018, followed by a single evaluation on the untouched 2019 period.
 - PostgreSQL bulk loading with `COPY` (current baseline: [`docs/load_performance.md`](docs/load_performance.md)).
