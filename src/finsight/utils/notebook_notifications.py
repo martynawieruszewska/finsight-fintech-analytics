@@ -1,6 +1,6 @@
 import platform
-import time
 import subprocess
+import time
 
 cell_start_time = None
 caffeinate_process = None
@@ -13,9 +13,7 @@ def cell_started(info):
     cell_start_time = time.time()
 
     caffeinate_process = subprocess.Popen(
-        ["caffeinate", "-i"],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL
+        ["caffeinate", "-i"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
     )
 
 
@@ -36,7 +34,7 @@ def cell_finished(result):
         subprocess.Popen(
             ["afplay", "/System/Library/Sounds/Hero.aiff"],
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL
+            stderr=subprocess.DEVNULL,
         )
 
 

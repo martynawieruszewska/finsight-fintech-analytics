@@ -1,10 +1,6 @@
 import pandas as pd
-from sklearn.metrics import (
-    recall_score,
-    precision_score,
-    f1_score,
-    confusion_matrix
-)
+from sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_score
+
 
 # Model evaluation
 def evaluate_model(model, X, y, experiment):
@@ -19,17 +15,14 @@ def evaluate_model(model, X, y, experiment):
         "recall": recall,
         "precision": precision,
         "f1": f1,
-        "confusion_matrix": conf_matrix
+        "confusion_matrix": conf_matrix,
     }
-                  
+
     return evaluation
+
 
 # Combine evaluation results into a comparison table
 def results_to_frame(results):
     return (
-        pd.DataFrame(results)
-        .drop(columns="confusion_matrix")
-        .set_index("experiment")
+        pd.DataFrame(results).drop(columns="confusion_matrix").set_index("experiment")
     )
-    
-    

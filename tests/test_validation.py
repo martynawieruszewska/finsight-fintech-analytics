@@ -2,11 +2,11 @@ import pandas as pd
 import pytest
 
 from finsight.validation import (
-    check_foreign_keys,
+    check_amounts,
     check_duplicates,
+    check_foreign_keys,
     check_key_duplicates,
     check_missing_values,
-    check_amounts,
 )
 
 

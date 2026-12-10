@@ -14,7 +14,8 @@ def connect_to_database():
     )
 
     return engine
-    
+
+
 # Test database connection
 def test_database_connection(engine):
     with engine.connect():

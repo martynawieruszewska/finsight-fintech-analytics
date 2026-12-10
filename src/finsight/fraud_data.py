@@ -1,7 +1,6 @@
 import pandas as pd
 from sqlalchemy import text
 
-
 BASE_FEATURES = [
     "amount",
     "mcc_key",
@@ -56,9 +55,7 @@ def download_train_data(engine, non_fraud_limit=300000, features=BASE_FEATURES):
     """)
 
     train_df = pd.read_sql(
-        train_query,
-        engine,
-        params={"non_fraud_limit": non_fraud_limit}
+        train_query, engine, params={"non_fraud_limit": non_fraud_limit}
     )
 
     X_train, y_train = split_features_target(train_df, features)
@@ -82,6 +79,7 @@ def download_validation_data(engine, features=BASE_FEATURES):
 
     return X_val, y_val
 
+
 # Load all labeled transactions for a specific year (natural fraud rate)
 def download_full_year_data(engine, year, features=BASE_FEATURES):
     year_query = text("""
@@ -91,11 +89,7 @@ def download_full_year_data(engine, year, features=BASE_FEATURES):
         order by transaction_key
     """)
 
-    year_df = pd.read_sql(
-        year_query,
-        engine,
-        params={"year": year}
-    )
+    year_df = pd.read_sql(year_query, engine, params={"year": year})
 
     X_year, y_year = split_features_target(year_df, features)
 
@@ -116,9 +110,7 @@ def get_non_fraud_counts(engine, start_year, end_year):
     """)
 
     counts_df = pd.read_sql(
-        query,
-        engine,
-        params={"start_year": start_year, "end_year": end_year}
+        query, engine, params={"start_year": start_year, "end_year": end_year}
     )
 
     return dict(zip(counts_df["year"], counts_df["non_fraud_count"]))
@@ -158,9 +150,7 @@ def download_year_data(engine, year, non_fraud_limit, features=BASE_FEATURES):
     """)
 
     year_df = pd.read_sql(
-        year_query,
-        engine,
-        params={"year": year, "non_fraud_limit": non_fraud_limit}
+        year_query, engine, params={"year": year, "non_fraud_limit": non_fraud_limit}
     )
 
     X_year, y_year = split_features_target(year_df, features)
@@ -169,23 +159,17 @@ def download_year_data(engine, year, non_fraud_limit, features=BASE_FEATURES):
 
 
 # Load yearly development data with proportional sampling
-def download_yearly_data(engine, start_year, end_year, total_non_fraud_limit=300000, features=BASE_FEATURES):
+def download_yearly_data(
+    engine, start_year, end_year, total_non_fraud_limit=300000, features=BASE_FEATURES
+):
     non_fraud_counts = get_non_fraud_counts(engine, start_year, end_year)
     year_limits = calculate_year_limits(non_fraud_counts, total_non_fraud_limit)
 
     yearly_data = {}
 
     for year in range(start_year, end_year + 1):
-        X_year, y_year = download_year_data(
-            engine,
-            year,
-            year_limits[year],
-            features
-        )
+        X_year, y_year = download_year_data(engine, year, year_limits[year], features)
 
-        yearly_data[year] = {
-            "X": X_year,
-            "y": y_year
-        }
+        yearly_data[year] = {"X": X_year, "y": y_year}
 
     return yearly_data

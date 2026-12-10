@@ -2,20 +2,24 @@ import pandas as pd
 
 from finsight.fraud_preprocessing import (
     encode_categorical_features,
-    handle_missing_values,
     handle_behavioral_missing_values,
+    handle_missing_values,
 )
 
 
 def test_encoder_is_fitted_on_training_data_only():
-    X_train = pd.DataFrame({
-        "amount": [10.0, 20.0],
-        "use_chip": ["Swipe Transaction", "Online Transaction"],
-    })
-    X_val = pd.DataFrame({
-        "amount": [30.0],
-        "use_chip": ["Chip Transaction"],
-    })
+    X_train = pd.DataFrame(
+        {
+            "amount": [10.0, 20.0],
+            "use_chip": ["Swipe Transaction", "Online Transaction"],
+        }
+    )
+    X_val = pd.DataFrame(
+        {
+            "amount": [30.0],
+            "use_chip": ["Chip Transaction"],
+        }
+    )
 
     train_encoded, val_encoded = encode_categorical_features(X_train, X_val)
 
@@ -36,11 +40,13 @@ def test_missing_values_are_filled_with_training_medians():
 
 def test_behavioral_missing_values_keep_history_information():
     def make_frame():
-        return pd.DataFrame({
-            "user_amount_last_24h": [None, 50.0],
-            "hours_since_user_transaction": [None, 2.5],
-            "hours_since_card_transaction": [None, None],
-        })
+        return pd.DataFrame(
+            {
+                "user_amount_last_24h": [None, 50.0],
+                "hours_since_user_transaction": [None, 2.5],
+                "hours_since_card_transaction": [None, None],
+            }
+        )
 
     train, val = handle_behavioral_missing_values(make_frame(), make_frame())
 

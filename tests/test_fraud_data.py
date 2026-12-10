@@ -22,12 +22,14 @@ def test_calculate_year_limits_sums_to_total_limit():
 
 
 def test_split_features_target_selects_only_requested_features():
-    df = pd.DataFrame({
-        "transaction_key": [1, 2],
-        "amount": [10.0, 20.0],
-        "mcc_key": [5, 7],
-        "is_fraud": [False, True],
-    })
+    df = pd.DataFrame(
+        {
+            "transaction_key": [1, 2],
+            "amount": [10.0, 20.0],
+            "mcc_key": [5, 7],
+            "is_fraud": [False, True],
+        }
+    )
 
     X, y = split_features_target(df, ["amount", "mcc_key"])
 
